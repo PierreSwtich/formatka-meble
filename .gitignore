@@ -1,0 +1,11 @@
+node_modules/
+.next/
+out/
+.env*
+!.env.example
+*.tsbuildinfo
+.playwright-mcp/
+*.log
+
+# Lokalne narzędzia Claude, niepotrzebne do działania strony
+.claude/
