@@ -9,6 +9,11 @@ import { Elevation } from "@/components/Elevation";
 import { toHex } from "@/components/HeroWall";
 import { Counter, NumberField } from "@/components/NumberField";
 import { QuoteForm } from "@/components/QuoteForm";
+import { CENNIK, OPIS_WYNIKU, STANDARDY, type Standard } from "@/content/cennik";
+import { FIRMA } from "@/content/firma";
+import { wycenaProjektu, zakresTekst, type Vat } from "@/lib/wycena/cena";
+import { nazwaPliku, toDae, toDxf, toObj } from "@/lib/projekt/eksport";
+import { zdarzenie } from "@/lib/zdarzenia";
 import { BLOCKS } from "./catalog";
 
 const STEPS = [{ id: "sciana", name: "Ściana" }, { id: "meble", name: "Szafki" }, { id: "kolory", name: "Kolory" }, { id: "wycena", name: "Wycena" }] as const;
@@ -31,7 +36,9 @@ const download = (blob: Blob, name: string) => {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 };
 
-export function Editor({ initial, onExit }: { initial: Design; onExit: () => void }) {
+export interface Opcje { standard: Standard; vat: Vat; ustalone: string[] }
+
+export function Editor({ initial, uwagi, onExit, onZmiana, opcje }: { initial: Design; uwagi?: string[]; onExit: () => void; onZmiana?: () => void; opcje: Opcje }) {
   const [h, dispatch] = useReducer(reduce, { past: [], now: initial, next: [] });
   const design = h.now;
   const [step, setStep] = useState<Step>("sciana");
@@ -43,6 +50,8 @@ export function Editor({ initial, onExit }: { initial: Design; onExit: () => voi
   const [gl, setGl] = useState<"czeka" | "jest" | "brak">("czeka");
   const [say, setSay] = useState("");
   const [adding, setAdding] = useState(false);
+  const [standard, setStandard] = useState<Standard>(opcje.standard);
+  const { vat, ustalone } = opcje;
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -56,15 +65,28 @@ export function Editor({ initial, onExit }: { initial: Design; onExit: () => voi
   const issues = useMemo(() => check(design), [design]);
   const errors = issues.filter((i) => i.level === "error");
   const spec = useMemo(() => makeSpec(design), [design]);
-  const service = USLUGI.find((u) => u.typ === design.type || (design.type === "garderoba" && u.typ === "szafa")) ?? USLUGI[5];
+  const cena = useMemo(() => (CENNIK.pokazuj ? wycenaProjektu(design, standard, vat) : null), [design, standard, vat]);
+  const nazwaSt = STANDARDY.find((s) => s.id === standard)!.nazwa;
+  const plik = (tresc: string, typ: string, nazwa: string) => { zdarzenie("projekt_eksport", { format: nazwa.split(".").pop()! }); download(new Blob([tresc], { type: typ }), nazwa); };
+  const service = USLUGI.find((u) => u.typ === design.type || (design.type === "garderoba" && u.typ === "szafa")) ?? USLUGI[USLUGI.length - 1];
 
   const set = useCallback((d: Design, keep?: string, fit = auto) => dispatch({ t: "set", d: fit ? fitToWall(d, keep) : d }), [auto]);
   const patch = (id: string, p: Partial<Module>) => set({ ...design, modules: design.modules.map((m) => (m.id === id ? { ...m, ...p } : m)) }, "w" in p ? id : undefined, auto && "w" in p);
   const pick = useCallback((id: string | null) => { setPicked(id); setAdding(false); if (id) setStep("meble"); }, []);
 
-  useEffect(() => { saveLocal(design); }, [design]);
+  const ruszony = h.past.length > 0 || h.next.length > 0;
+  useEffect(() => { if (ruszony) { saveLocal(design); onZmiana?.(); } }, [design, ruszony, onZmiana]);
   useEffect(() => { if (!say) return; const t = setTimeout(() => setSay(""), 4000); return () => clearTimeout(t); }, [say]);
-  useEffect(() => { panel.current?.scrollTo(0, 0); }, [step, picked]);
+  // Nowy krok zaczyna się od nagłówka. Fokus przenosimy tylko wtedy, gdy zniknął przycisk, który go miał.
+  const pierwszy = useRef(true);
+  useEffect(() => {
+    if (pierwszy.current) { pierwszy.current = false; return; }
+    const h = panel.current?.querySelector<HTMLElement>("section h2");
+    panel.current?.scrollTo(0, 0);
+    if (!h) return;
+    if (matchMedia("(max-width: 60rem)").matches) h.scrollIntoView({ block: "start" });
+    if (!document.activeElement || document.activeElement === document.body) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+  }, [step, picked]);
 
   // Scena 3D żyje przez cały czas edycji.
   useEffect(() => {
@@ -130,7 +152,7 @@ export function Editor({ initial, onExit }: { initial: Design; onExit: () => voi
   const share = async () => {
     const url = `${location.origin}/projektuj/#p=${encodeDesign(design)}`;
     try { await navigator.clipboard.writeText(url); setSay("Link do projektu skopiowany."); }
-    catch { history.replaceState(null, "", url); setSay("Skopiuj adres z paska przeglądarki."); }
+    catch { history.replaceState(null, "", location.pathname + location.search + new URL(url).hash); setSay("Skopiuj adres z paska przeglądarki."); }
   };
   const attach = async () => ({ tekst: designToText(design), dane: JSON.stringify(design), obraz: (await scene.current?.snapshot().catch(() => null)) ?? null });
 
@@ -165,7 +187,7 @@ export function Editor({ initial, onExit }: { initial: Design; onExit: () => voi
             <li key={m.id}><button type="button" aria-pressed={m.id === picked} className={issues.some((x) => x.level === "error" && x.moduleId === m.id) ? "is-bad" : ""} onClick={() => pick(m.id === picked ? null : m.id)}>
               <b>{k + 1}. {m.row === "wall" ? "Wisząca" : m.kind === "gap" ? "Przerwa" : m.kind === "desk" ? "Biurko" : m.h > 1300 ? "Wysoka" : "Niska"}</b><span className="num">{cm(m.w)} cm</span></button></li>
           ))}
-          <li><button type="button" className="ed__add" onClick={() => { setPicked(null); setStep("meble"); setAdding(true); }}>Dodaj szafkę</button></li>
+          <li className="ed__addli"><button type="button" className="ed__add" onClick={() => { setPicked(null); setStep("meble"); setAdding(true); }}>Dodaj szafkę</button></li>
         </ol>
       </div>
 
@@ -176,6 +198,8 @@ export function Editor({ initial, onExit }: { initial: Design; onExit: () => voi
         <div className="ed__body" ref={panel}>
           {step === "sciana" && (
             <section>
+              {uwagi && <div className="ed__note"><b>Szkic AI</b><p>Sprawdź układ. Wymiary potwierdzi pomiar.</p><ul>{uwagi.map((u) => <li key={u}>{u}</li>)}</ul></div>}
+              {ustalone.length > 0 && <div className="ed__note">{ustalone.map((x) => <p key={x}>{x}</p>)}</div>}
               <h2>Wymiary ściany</h2>
               <p className="hint">Zmierz w dwóch lub trzech miejscach i wpisz najmniejszy wynik. Dokładny pomiar zrobimy sami.</p>
               <NumberField label="Szerokość" value={design.room.w} limits={LIMITS.roomW} step={50} onChange={(w) => setRoom({ w })} />
@@ -245,25 +269,37 @@ export function Editor({ initial, onExit }: { initial: Design; onExit: () => voi
                 <div><dt>Szuflady</dt><dd className="num">{spec.slides}</dd></div>
                 <div><dt>Płyta i fronty</dt><dd className="num">{cm((spec.boardM2 + spec.frontM2) * 10)} m²</dd></div>
               </dl>
-              <details className="more"><summary>Lista formatek i pliki</summary>
+              {CENNIK.pokazuj && <fieldset className="opt"><legend>Standard</legend><div className="levels">{STANDARDY.map((x) => { const c = wycenaProjektu(design, x.id, vat); return <label key={x.id}><input type="radio" name="standard" checked={x.id === standard} onChange={() => setStandard(x.id)} /><span><b>{x.nazwa}</b>{c && <em>{zakresTekst(c)}</em>}<small>{x.opis}</small></span></label>; })}</div>
+                <p className="hint">Brutto z VAT {vat}% i montażem. Cena jest policzona z szafek, a nie z metra ściany, więc może się trochę różnić od kalkulatora. {OPIS_WYNIKU}</p>{ustalone.map((x) => <p className="hint" key={x}>{x}</p>)}</fieldset>}
+              <details className="more"><summary>Pobierz projekt do CAD, druku lub Excela</summary>
+                <ul className="files2">
+                  <li><span>Rysunek DXF<small>AutoCAD, LibreCAD, wymiary w mm</small></span><button type="button" onClick={() => plik(toDxf(design), "application/dxf", `${nazwaPliku(design)}.dxf`)}>Pobierz</button></li>
+                  <li><span>Bryła DAE<small>SketchUp, Sweet Home 3D</small></span><button type="button" onClick={() => plik(toDae(design), "model/vnd.collada+xml", `${nazwaPliku(design)}.dae`)}>Pobierz</button></li>
+                  <li><span>Bryła OBJ<small>PRO100, Fusion, Blender, jednostka mm</small></span><button type="button" onClick={() => plik(toObj(design), "model/obj", `${nazwaPliku(design)}.obj`)}>Pobierz</button></li>
+                  <li><span>Karta do druku lub PDF<small>Rysunek z wymiarami i lista szafek</small></span><button type="button" onClick={() => { zdarzenie("projekt_eksport", { format: "druk" }); print(); }}>Drukuj</button></li>
+                  <li><span>Lista formatek<small>Arkusz CSV do Excela</small></span><button type="button" onClick={() => plik(specToCsv(design), "text/csv", `formatki-${nazwaPliku(design)}.csv`)}>Pobierz</button></li>
+                  <li><span>Obraz JPG<small>Widok 3D z ekranu</small></span><button type="button" onClick={async () => { const o = await scene.current?.snapshot(); if (o) download(o, `${nazwaPliku(design)}.jpg`); }} disabled={gl !== "jest" || view !== "3d"}>Pobierz</button></li>
+                  <li><span>Plik projektu<small>Otworzysz go później na tej stronie</small></span><button type="button" onClick={() => plik(JSON.stringify(design, null, 1), "application/json", `${nazwaPliku(design)}.json`)}>Pobierz</button></li>
+                </ul>
+              </details>
+              <details className="more"><summary>Lista formatek</summary>
                 <p className="hint">Wstępnie, bez luzów montażowych. Nie zamawiaj cięcia na tej podstawie.</p>
                 <div className="tbl"><table><thead><tr><th scope="col">Element</th><th scope="col">Wymiar w mm</th><th scope="col">Szt.</th></tr></thead>
                   <tbody>{spec.boards.map((b, k) => <tr key={k}><td>{b.name}<small>{b.decor}</small></td><td className="num">{b.a} × {b.b} × {b.t}</td><td className="num">{b.qty}</td></tr>)}</tbody></table></div>
-                <div className="ed__acts">
-                  <button type="button" onClick={() => download(new Blob([JSON.stringify(design, null, 1)], { type: "application/json" }), `projekt-${design.type}.json`)}>Plik projektu</button>
-                  <button type="button" onClick={() => download(new Blob([specToCsv(design)], { type: "text/csv" }), `formatki-${design.type}.csv`)}>Lista do Excela</button>
-                  <button type="button" onClick={async () => { const b = await scene.current?.snapshot(); if (b) download(b, `projekt-${design.type}.jpg`); }} disabled={gl !== "jest" || view !== "3d"}>Obraz</button>
-                </div>
               </details>
               <button type="button" className="link linkish" onClick={share}>Skopiuj link do projektu</button>
               {errors.length > 0 && <p className="hint">W projekcie jest coś do poprawy. Możesz go wysłać mimo to, sprawdzimy.</p>}
-              <QuoteForm attach={attach} kategoria={service.kategoria} sprawy={["Wycena", "Poprawki w projekcie"]} submit="Wyślij projekt do wyceny" placeholder="Co jest dla Ciebie ważne? Gdzie są gniazdka, rury, skosy? Na kiedy meble są potrzebne?" />
             </section>
           )}
+          {/* Formularz zostaje w tle, żeby powrót do szafek nie kasował wpisanych danych. */}
+          <div hidden={step !== "wycena"}>
+              <QuoteForm attach={attach} kontekst={[cena && `Standard: ${nazwaSt}\nKlient widział: ${zakresTekst(cena)} brutto z montażem, VAT ${vat}%`, ...ustalone].filter(Boolean).join("\n") || undefined} stalaKategoria kategoria={service.kategoria} sprawy={["Wycena", "Poprawki w projekcie"]} submit="Wyślij projekt do wyceny" placeholder="Co jest dla Ciebie ważne? Gdzie są gniazdka, rury, skosy? Na kiedy meble są potrzebne?" />
+          </div>
         </div>
 
         {step !== "wycena" && (
           <div className="ed__foot">
+            {cena && <div className="ed__price"><span className="price" aria-live="polite">{zakresTekst(cena)}</span><button type="button" className="linkish link" onClick={() => { setPicked(null); setStep("wycena"); }}>Standard {nazwaSt}</button></div>}
             <div className="ed__issues" aria-live="polite">
               {(errors.length ? errors : issues).slice(0, 1).map((x) => <p key={x.text} className={x.level === "error" ? "is-bad" : ""}>{x.text} {x.moduleId && x.moduleId !== picked && <button type="button" onClick={() => pick(x.moduleId!)}>Pokaż</button>}</p>)}
             </div>
@@ -271,6 +307,13 @@ export function Editor({ initial, onExit }: { initial: Design; onExit: () => voi
               : <button type="button" className="btn" onClick={() => setStep(STEPS[i + 1].id)}>Dalej: {STEPS[i + 1].name.toLowerCase()}</button>}
           </div>
         )}
+      </div>
+      <div className="sheet" aria-hidden="true">
+        <h2>{roomName(design.type)}, ściana {cm(rw)} × {cm(rh)} cm</h2>
+        <Elevation design={design} dims label="" />
+        <table><thead><tr><th>Nr</th><th>Szer. × wys. × gł. w cm</th><th>Zawartość</th></tr></thead><tbody>{order.map((m, k) => <tr key={m.id}><td>{k + 1}</td><td>{cm(m.w)} × {cm(m.h)} × {cm(m.d)}</td><td>{m.row === "wall" ? "Wisząca. " : ""}{describeModule(m)}</td></tr>)}</tbody></table>
+        {cena && <p>Orientacyjnie {zakresTekst(cena)}, standard {nazwaSt}. {OPIS_WYNIKU}</p>}
+        <p>{FIRMA.nazwa}, {FIRMA.adres}, {FIRMA.miasto}, tel. {FIRMA.telefony[0].label}. Projekt wstępny, wymiary sprawdzamy podczas pomiaru.</p>
       </div>
       <p className={`toast${say ? " is-on" : ""}`} role="status">{say}</p>
     </div>

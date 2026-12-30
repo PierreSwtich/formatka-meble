@@ -4,7 +4,7 @@ import { QuoteForm } from "@/components/QuoteForm";
 import { FIRMA } from "@/content/firma";
 import { OBSZAR } from "@/content/zasady";
 
-export const metadata: Metadata = { title: "Kontakt i wycena", description: `Formatka Meble, ${FIRMA.adres}, ${FIRMA.miasto}. Zadzwoń: ${FIRMA.telefony[0].label} albo wyślij zapytanie ze zdjęciami.`, alternates: { canonical: "/kontakt/" } };
+export const metadata: Metadata = { title: { absolute: "Kontakt: Formatka Meble, Sierpc, ul. Kościuszki 8" }, description: `Formatka Meble, ul. ${FIRMA.adres}, Sierpc. Zadzwoń: ${FIRMA.telefony[0].label} albo wyślij wymiary i zdjęcia. Poniedziałek–piątek, 7:00–17:00.`, alternates: { canonical: "/kontakt/" } };
 
 export default function Kontakt() {
   return (
@@ -17,7 +17,7 @@ export default function Kontakt() {
           <p>{FIRMA.adres}<br />{FIRMA.miasto}<br /><a href={FIRMA.mapa}>Pokaż na mapie</a></p>
           <p>Biuro: {FIRMA.godziny}<br />W sobotę i niedzielę nieczynne</p>
           <p>Dojeżdżamy: {OBSZAR.join(", ")} i okolice. <Link href="/zasady/">Zasady współpracy</Link></p>
-          <p>Wiesz już, jak ma wyglądać? <Link href="/projektuj/">Zaprojektuj wnętrze</Link>, a projekt sam dołączy się do zapytania.</p>
+          <p>Chcesz najpierw znać cenę? <Link href="/wycena/">Policz ją dla swojej ściany</Link>. Wolisz spotkanie? <Link href="/umow-pomiar/">Umów pomiar</Link>.</p>
         </div>
       </div>
       <QuoteForm />

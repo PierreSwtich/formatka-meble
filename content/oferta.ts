@@ -1,14 +1,17 @@
 import type { RoomType } from "@/lib/projekt/model";
+import type { Mebel } from "./cennik";
 
 export interface Usluga {
-  slug: string; anchor: string; nazwa: string; skrot: string; typ: RoomType; foto: string; alt: string;
+  slug: string; anchor: string; /** Tytuł i opis w wynikach Google: do 60 i 155 znaków. */ tytul: string; meta: string; cennik?: Mebel; nazwa: string; skrot: string; typ: RoomType; foto: string; alt: string;
   kategoria: string; lead: string; opis: string; ustalamy: { co: string; po: string }[];
 }
 
 export const USLUGI: Usluga[] = [
   {
-    slug: "kuchnie", anchor: "kuchnia", nazwa: "Kuchnie na wymiar", skrot: "Kuchnie", typ: "kuchnia", foto: "kuchnia-drewno", kategoria: "Meble kuchenne",
-    alt: "Kuchnia z wysoką zabudową w ciemnym drewnie i stołem przy wyspie",
+    slug: "kuchnie", tytul: "Kuchnie na wymiar Sierpc, Płock | Formatka Meble",
+    meta: "Kuchnie na wymiar w Sierpcu, Płocku i okolicach: do bloku i do domu, także pod skosem. Ułóż szafki w 3D i wyślij projekt do wyceny.", cennik: "kuchnia",
+    anchor: "kuchnia", nazwa: "Kuchnie na wymiar", skrot: "Kuchnie", typ: "kuchnia", foto: "kuchnia", kategoria: "Meble kuchenne",
+    alt: "Kuchnia w kształcie litery L z burgundowymi frontami i wiszącymi szafkami w orzechu",
     lead: "Kuchnia zaczyna się od rozmowy o tym, jak gotujesz.",
     opis: "Projektant pyta o codzienne nawyki, podpowiada rozwiązania techniczne i układa szafki tak, żeby kuchnia była wygodna, a nie tylko ładna. Nietypowe wymiary i skosy też robimy.",
     ustalamy: [
@@ -19,8 +22,10 @@ export const USLUGI: Usluga[] = [
     ],
   },
   {
-    slug: "szafy-i-garderoby", anchor: "szafa", nazwa: "Szafy i garderoby", skrot: "Szafy i garderoby", typ: "szafa", foto: "szafa", kategoria: "Garderoby i szafy",
-    alt: "Szafa we wnęce z przesuwanymi drzwiami, półkami i szufladami",
+    slug: "szafy-i-garderoby", tytul: "Szafy i garderoby na wymiar Sierpc, Płock | Formatka",
+    meta: "Szafy wnękowe, przesuwne i garderoby od ściany do ściany. Projekt, pomiar i montaż w Sierpcu, Płocku i okolicach. Zaprojektuj wnętrze szafy online.", cennik: "szafa",
+    anchor: "szafa", nazwa: "Szafy i garderoby na wymiar", skrot: "Szafy i garderoby", typ: "szafa", foto: "szafa", kategoria: "Garderoby i szafy",
+    alt: "Wysoka jasna szafa we wnęce z otwartymi drzwiami, wewnątrz ubrania i szuflady w orzechu",
     lead: "Szafa od ściany do ściany, bez pustych szczelin.",
     opis: "Układ wnętrza dobieramy do tego, co naprawdę trzymasz w szafie. Wnęka, skos albo osobne pomieszczenie na garderobę: zabudowa powstaje pod konkretny wymiar.",
     ustalamy: [
@@ -31,8 +36,10 @@ export const USLUGI: Usluga[] = [
     ],
   },
   {
-    slug: "lazienki", anchor: "lazienka", nazwa: "Zabudowy łazienkowe", skrot: "Łazienki", typ: "lazienka", foto: "lazienka", kategoria: "Zabudowy łazienkowe",
-    alt: "Łazienka z długim blatem, dwiema umywalkami i białymi szafkami",
+    slug: "lazienki", tytul: "Meble łazienkowe na wymiar Sierpc, Płock | Formatka",
+    meta: "Szafka pod umywalkę, słupek i zabudowa pralki w jednym wymiarze. Meble łazienkowe na zamówienie w Sierpcu, Płocku i okolicach.", cennik: "lazienka",
+    anchor: "lazienka", nazwa: "Meble łazienkowe na wymiar", skrot: "Łazienki", typ: "lazienka", foto: "lazienka", kategoria: "Zabudowy łazienkowe",
+    alt: "Łazienka z szafką pod umywalkę w orzechu i burgundowym słupkiem",
     lead: "Meble, które mają znosić wilgoć przez lata.",
     opis: "W łazience najważniejszy jest materiał, dlatego dobieramy go do wilgotności pomieszczenia. Szafka pod umywalkę, słupek i lustro tworzą jedną całość z resztą wnętrza.",
     ustalamy: [
@@ -43,8 +50,10 @@ export const USLUGI: Usluga[] = [
     ],
   },
   {
-    slug: "pokoj-dziecka", anchor: "dzieci", nazwa: "Meble dla dzieci", skrot: "Pokój dziecka", typ: "dziecko", foto: "pokoj-dziecka", kategoria: "Meble do pokoju dziecięcego",
-    alt: "Pokój dziecka z długim białym biurkiem, szufladami i regałem",
+    slug: "pokoj-dziecka", tytul: "Meble do pokoju dziecka na wymiar | Formatka Meble",
+    meta: "Biurko pod oknem, szafa, regał i szuflady dopasowane do pokoju i wieku dziecka. Meble na wymiar w Sierpcu, Płocku i okolicach.",
+    anchor: "dzieci", nazwa: "Meble do pokoju dziecka", skrot: "Pokój dziecka", typ: "dziecko", foto: "dziecko", kategoria: "Meble do pokoju dziecięcego",
+    alt: "Pokój dziecka z długim biurkiem pod oknem, regałem i siedziskiem ze schowkami",
     lead: "Dla młodszych miejsce do zabawy, dla starszych do nauki.",
     opis: "Meble dziecięce muszą być przede wszystkim funkcjonalne. Biurko pod oknem, szuflady na skarby i regał, który zmieści podręczniki.",
     ustalamy: [
@@ -55,8 +64,10 @@ export const USLUGI: Usluga[] = [
     ],
   },
   {
-    slug: "meble-biurowe", anchor: "biuro", nazwa: "Meble biurowe", skrot: "Biuro", typ: "biuro", foto: "biuro", kategoria: "Meble biurowe",
-    alt: "Gabinet z dużym drewnianym biurkiem i niską komodą",
+    slug: "meble-biurowe", tytul: "Meble biurowe na wymiar Sierpc, Płock | Formatka",
+    meta: "Biurka, regały na dokumenty i zabudowy do domowego gabinetu i firmy. Meble biurowe na wymiar w Sierpcu, Płocku i okolicach.", cennik: "biuro",
+    anchor: "biuro", nazwa: "Meble biurowe", skrot: "Biuro", typ: "biuro", foto: "biuro", kategoria: "Meble biurowe",
+    alt: "Domowy gabinet z regałem w orzechu na całą ścianę i wbudowanym biurkiem",
     lead: "Domowy gabinet albo biuro firmy.",
     opis: "Biurka, regały na dokumenty i zabudowy pod sprzęt, w wymiarach, których nie ma w katalogach.",
     ustalamy: [
@@ -67,10 +78,26 @@ export const USLUGI: Usluga[] = [
     ],
   },
   {
-    slug: "na-zamowienie", anchor: "inne", nazwa: "Meble na zamówienie", skrot: "Coś innego", typ: "salon", foto: "salon", kategoria: "Zamówienie indywidualne",
-    alt: "Salon z zabudową ściany telewizyjnej, półkami i niską szafką",
-    lead: "Regał na kolekcję, toaletka, ściana pod telewizor.",
-    opis: "Biblioteczki, zabudowy RTV i pojedyncze meble, które trudno kupić gotowe. Powiedz, co ma się w nich zmieścić, a wymiary wyjdą z tego same.",
+    slug: "zabudowy-rtv", tytul: "Zabudowa RTV na wymiar Sierpc, Płock | Formatka",
+    meta: "Ściana pod telewizor z ukrytymi kablami, półkami i szafkami. Zabudowy RTV na wymiar w Sierpcu, Płocku i okolicach. Podaj wymiar ściany i wyślij projekt.", cennik: "salon",
+    anchor: "salon", nazwa: "Zabudowy RTV na wymiar", skrot: "Salon i RTV", typ: "salon", foto: "salon", kategoria: "Zabudowy RTV",
+    alt: "Salon z długą burgundową szafką pod telewizorem i regałem w orzechu",
+    lead: "Telewizor, książki i kable na jednej ścianie.",
+    opis: "Niska szafka od ściany do ściany, słupek na sprzęt i półki na to, co chcesz pokazać. Miejsce na przewody i dostęp do gniazdek planujemy, zanim powstaną fronty.",
+    ustalamy: [
+      { co: "Telewizor", po: "przekątna, wysokość i sposób zawieszenia" },
+      { co: "Gniazdka", po: "gdzie są i czy da się je jeszcze przesunąć" },
+      { co: "Sprzęt", po: "dekoder, konsola, wentylacja szafki" },
+      { co: "Półki", po: "co ma być na widoku, a co za frontem" },
+    ],
+  },
+  {
+    slug: "na-zamowienie", tytul: "Nietypowe meble na zamówienie | Formatka Meble",
+    meta: "Regał na kolekcję, toaletka, biblioteczka, zabudowa trudnej wnęki. Powiedz, co ma się zmieścić, a dobierzemy wymiary i materiał.",
+    anchor: "inne", nazwa: "Nietypowe meble na zamówienie", skrot: "Skosy i nietypowe", typ: "wlasny", foto: "skos", kategoria: "Zamówienie indywidualne",
+    alt: "Szafa dopasowana do skosu na poddaszu z otwartą częścią w orzechu",
+    lead: "Skos, krzywa wnęka, regał na kolekcję, toaletka.",
+    opis: "Biblioteczki, zabudowy pod skosem i pojedyncze meble, które trudno kupić gotowe. Powiedz, co ma się w nich zmieścić, a wymiary wyjdą z tego same.",
     ustalamy: [
       { co: "Zawartość", po: "co dokładnie ma tam stać" },
       { co: "Miejsce", po: "wymiary wnęki albo ściany" },

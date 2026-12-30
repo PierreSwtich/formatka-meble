@@ -12,7 +12,7 @@ export const ZASADY = {
   usterkaDni: 14, // ustawowy termin odpowiedzi na reklamację konsumenta, nie wydłużać
   terminTygodnie: 8, // z obecnej strony
 };
-export const OBSZAR = ["Sierpc", "Płock", "Rypin", "Lipno", "Żuromin", "Raciąż", "Drobin", "Gostynin"];
+export const OBSZAR = ["Sierpc", "Płock", "Rypin", "Lipno", "Żuromin", "Raciąż", "Drobin"];
 const z = ZASADY;
 
 export const SEKCJE: { tytul: string; punkty: { co: string; po: string }[] }[] = [
@@ -20,7 +20,7 @@ export const SEKCJE: { tytul: string; punkty: { co: string; po: string }[] }[] =
     tytul: "Zanim zamówisz",
     punkty: [
       { co: "Wycena", po: `Bezpłatna i bez zobowiązań. Wstępną wysyłamy w ciągu ${z.wycenaDni} dni roboczych od otrzymania wymiarów lub projektu.` },
-      { co: "Pomiar", po: `Bezpłatny do ${z.pomiarKm} km od Sierpca. Dalej podajemy koszt dojazdu, zanim się umówimy.` },
+      { co: "Pomiar", po: `Bezpłatny do ${z.pomiarKm} km drogi od Sierpca. Dalej podajemy koszt dojazdu, zanim się umówimy.` },
       { co: "Obszar", po: `${OBSZAR.join(", ")} i okolice. Mieszkasz gdzie indziej? Zapytaj, a powiemy, czy damy radę.` },
       { co: "Projekt", po: "Poprawiamy go z Tobą, aż będzie pasował. Do produkcji trafia dopiero wersja, którą zaakceptujesz." },
     ],

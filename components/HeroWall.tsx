@@ -7,7 +7,7 @@ import { encodeDesign } from "@/lib/projekt/store";
 import type { FurnitureScene } from "@/lib/projekt/scene";
 import { Elevation } from "./Elevation";
 
-const COLORS: DecorId[] = ["granat", "terakota", "szalwia", "grafit"];
+const COLORS: DecorId[] = ["burgund", "szalwia", "granat", "grafit"];
 const MIN = 1200;
 const H = 890;
 const css = (n: string) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -29,7 +29,7 @@ export function HeroWall() {
   const [span, setSpan] = useState(4400);
   // Na węższym ekranie pokazujemy krótszy mebel, ale pamiętamy wybraną szerokość.
   const width = Math.min(wanted, span);
-  const [color, setColor] = useState<DecorId>("granat");
+  const [color, setColor] = useState<DecorId>("burgund");
   const [ready, setReady] = useState(false);
   const design = useMemo(() => heroDesign(width, color), [width, color]);
   const now = useRef(design);
@@ -62,7 +62,7 @@ export function HeroWall() {
           const bar = parseFloat(getComputedStyle(el).getPropertyValue("--floor-h"));
           setSpan(sp);
           s.resize(w, h);
-          s.frameFixed(sp, 1050, { left: side / w, right: 1 - (side + (w < 640 ? 26 : 0)) / w, top: 0.2, bottom: 1 - bar / h });
+          s.frameFixed(sp, 1050, { left: side / w, right: 1 - (side + (w < 640 ? 26 : 0)) / w, top: 0.36, bottom: 1 - bar / h });
         };
         s.setDesign(now.current);
         fit();
@@ -92,22 +92,18 @@ export function HeroWall() {
   };
 
   return (
-    <section className={`hero${ready ? " is-ready" : ""}`} ref={box} aria-labelledby="hero-h">
-      <div className="hero__flat container" aria-hidden={ready}><div style={{ width: `${(width / span) * 100}%` }}><Elevation design={design} crop label={`Mebel na wymiar, szerokość ${cm(width)} cm`} /></div></div>
-      <canvas ref={canvas} className="hero__canvas" aria-hidden="true" />
-      <div className="hero__line" ref={line} aria-hidden="true"><b>{cm(width)} cm</b></div>
-      <span className="hero__grip" ref={grip} onPointerDown={drag} aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M9 6l-5 6 5 6M15 6l5 6-5 6" /></svg></span>
-      <div className="container hero__text">
-        <h1 id="hero-h">Meble na wymiar z Sierpca</h1>
-        <p className="lead">Zmień szerokość mebla, potem zaprojektuj resztę pokoju.</p>
-        <div className="actions">
-          <Link className="btn" href="/projektuj/">Zaprojektuj wnętrze</Link>
-          <Link className="btn btn--quiet" href="/projektuj/?start=plik">Mam gotowy projekt</Link>
-        </div>
+    <section className={`wall3d${ready ? " is-ready" : ""}`} ref={box} aria-labelledby="wall-h">
+      <div className="wall3d__flat container" aria-hidden={ready}><div style={{ width: `${(width / span) * 100}%` }}><Elevation design={design} crop label={`Mebel na wymiar, szerokość ${cm(width)} cm`} /></div></div>
+      <canvas ref={canvas} aria-hidden="true" />
+      <div className="wall3d__line" ref={line} aria-hidden="true"><b>{cm(width)} cm</b></div>
+      <span className="wall3d__grip" ref={grip} onPointerDown={drag} aria-hidden="true"><svg className="ico" viewBox="0 0 24 24"><path d="M9 6l-5 6 5 6M15 6l5 6-5 6" /></svg></span>
+      <div className="container wall3d__text">
+        <h2 id="wall-h">Złap za krawędź i dopasuj do swojej ściany</h2>
+        <p className="lead">Tak działa cały edytor: podajesz wymiar, a szafki same dzielą się na równe fronty.</p>
       </div>
-      <div className="container hero__bar">
-        <div className="hero__controls">
-          <label className="hero__range"><span>Szerokość</span>
+      <div className="container wall3d__bar">
+        <div className="wall3d__controls">
+          <label className="dimr"><span>Szerokość</span>
             <input type="range" min={MIN} max={span} step={10} value={width} onChange={(e) => setWidth(+e.target.value)} aria-valuetext={`${cm(width)} centymetrów`} />
           </label>
           <fieldset className="swatches"><legend className="visually-hidden">Kolor frontów</legend>
@@ -115,7 +111,7 @@ export function HeroWall() {
               <label key={c} title={DECORS[c].name}><input type="radio" name="hero-color" checked={color === c} onChange={() => setColor(c)} /><i style={{ background: DECORS[c].hex }} /><span className="visually-hidden">{DECORS[c].name}</span></label>
             ))}
           </fieldset>
-          <Link className="link" href={`/projektuj/#p=${encodeDesign(design)}`} prefetch={false}>Otwórz ten mebel w projekcie</Link>
+          <Link className="btn btn--small" href={`/projektuj/#p=${encodeDesign(design)}`} prefetch={false}>Otwórz w edytorze</Link>
         </div>
       </div>
     </section>
