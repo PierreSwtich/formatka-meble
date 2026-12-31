@@ -9,18 +9,9 @@ const DO_KOGO = 'biuro@formatka-meble.pl';
 const NADAWCA = 'biuro@formatka-meble.pl'; // adres w domenie strony, inaczej poczta trafi do spamu
 const MAKS_BAJTOW = 10 * 1024 * 1024;
 const MAKS_PLIKOW = 8;
-const ROZSZERZENIA = ['jpg', 'jpeg', 'png', 'webp', 'heic', 'pdf', 'dwg', 'dxf', 'skp', 'formatka', 'json', 'zip'];
+const ROZSZERZENIA = ['jpg', 'jpeg', 'png', 'webp', 'heic', 'pdf', 'dwg', 'dxf', 'skp', 'obj', 'glb', 'ifc', 'step', 'formatka', 'json', 'zip'];
 
-header('Content-Type: application/json; charset=utf-8');
-header('X-Content-Type-Options: nosniff');
-ini_set('display_errors', '0');
-
-function koniec(int $kod, array $dane): void
-{
-    http_response_code($kod);
-    echo json_encode($dane, JSON_UNESCAPED_UNICODE);
-    exit;
-}
+require __DIR__ . '/wspolne.php';
 
 function pole(string $nazwa, int $maks): string
 {
@@ -49,8 +40,8 @@ if (linia('strona_www') !== '') { // pułapka na boty: człowiek tego pola nie w
 }
 
 // Najwyżej 5 zgłoszeń na godzinę z jednego adresu. Zapisujemy tylko skrót adresu IP.
-$licznik = sys_get_temp_dir() . '/formatka_' . hash('sha256', __DIR__ . ($_SERVER['REMOTE_ADDR'] ?? ''));
-$czasy = array_filter(array_map('intval', explode(',', (string) @file_get_contents($licznik))), fn($t) => $t > time() - 3600);
+$licznik = plik_licznika('mail');
+$czasy = ostatnie($licznik, 3600);
 if (count($czasy) >= 5) {
     koniec(429, ['ok' => false, 'blad' => 'Dostaliśmy już od Ciebie kilka wiadomości. Spróbuj za godzinę albo zadzwoń.']);
 }
@@ -61,7 +52,11 @@ $imie = linia('imie', 80);
 $telefon = linia('telefon', 30);
 $email = linia('email', 120);
 $miejscowosc = linia('miejscowosc', 80);
-$tresc = pole('tresc', 5000);
+$tresc = pole('tresc', 6000); // formularz wpuszcza 5000 znaków, zapas jest na podwójne końce linii
+if (is_string($_POST['tresc'] ?? null) && preg_match_all('/./us', trim($_POST['tresc'])) > 6000) {
+    koniec(422, ['ok' => false, 'blad' => 'Opis jest za długi. Skróć go do 5000 znaków albo dołącz jako plik.']);
+}
+$kontekst = pole('kontekst', 3000); // wycena orientacyjna, wybrane pory, skąd przyszedł klient
 
 $emailOk = $email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
 if ($imie === '' || $kategoria === ''
@@ -100,12 +95,12 @@ if ($dane !== '' && json_decode($dane) !== null) {
     $zalaczniki[] = ['projekt.json', $dane];
 }
 $opis = pole('projekt_opis', 12000);
-if ($tresc === '' && $opis === '' && !$zalaczniki) {
+if ($tresc === '' && $opis === '' && $kontekst === '' && !$zalaczniki) {
     koniec(422, ['ok' => false, 'blad' => 'Napisz choć jedno zdanie, czego potrzebujesz.']);
 }
 
 $tekst = "Zapytanie $nr\n\nSprawa: $sprawa\nKategoria: $kategoria\nImię: $imie\nTelefon: " . ($telefon ?: '-') . "\nE-mail: " . ($email ?: '-')
-    . "\nMiejscowość: " . ($miejscowosc ?: '-') . "\n\n$tresc\n" . ($opis !== '' ? "\n----- PROJEKT ZE STRONY -----\n$opis\n\nPlik projekt.json otworzysz na stronie /projektuj/ (przycisk „Mam gotowy projekt”).\n" : '');
+    . "\nMiejscowość: " . ($miejscowosc ?: '-') . "\n\n$tresc\n" . ($kontekst !== '' ? "\n----- ZE STRONY -----\n$kontekst\n" : '') . ($opis !== '' ? "\n----- PROJEKT ZE STRONY -----\n$opis\n\nPlik projekt.json otworzysz na stronie /projektuj/ (przycisk „Mam gotowy projekt”).\n" : '');
 
 $kod = fn(string $s): string => '=?UTF-8?B?' . base64_encode($s) . '?=';
 $granica = 'fm_' . bin2hex(random_bytes(12));
@@ -123,11 +118,25 @@ $tresc_maila .= "--$granica--\r\n";
 if (!mail(DO_KOGO, $kod("$sprawa: $kategoria, $imie ($nr)"), $tresc_maila, implode("\r\n", $naglowki), '-f' . NADAWCA)) {
     koniec(502, ['ok' => false, 'blad' => 'Serwer poczty nie odpowiedział. Dane są nadal w formularzu, spróbuj za chwilę.']);
 }
-foreach (glob(sys_get_temp_dir() . '/formatka_*') ?: [] as $stary) { // liczniki starsze niż godzina
-    if (@filemtime($stary) < time() - 3600) {
+foreach (glob(sys_get_temp_dir() . '/formatka_*') ?: [] as $stary) { // liczniki starsze niż doba
+    if (@filemtime($stary) < time() - 86400) {
         @unlink($stary);
     }
 }
-$czasy[] = time();
-@file_put_contents($licznik, implode(',', $czasy), LOCK_EX);
+dopisz($licznik, $czasy);
+
+// Opcjonalnie: to samo zgłoszenie do CRM, arkusza albo Make/Zapier. Bez załączników. Błąd nie psuje wysyłki.
+$webhook = (string) (ustawienia()['webhook_url'] ?? '');
+if (strncmp($webhook, 'https://', 8) === 0 && function_exists('curl_init')) {
+    $json = (string) json_encode(compact('nr', 'sprawa', 'kategoria', 'imie', 'telefon', 'email', 'miejscowosc', 'tresc', 'kontekst') + ['projekt' => json_decode($dane !== '' ? $dane : 'null')], JSON_UNESCAPED_UNICODE);
+    $c = curl_init($webhook);
+    curl_setopt_array($c, [
+        CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 3, CURLOPT_TIMEOUT => 5,
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'X-Formatka-Podpis: ' . hash_hmac('sha256', $json, (string) (ustawienia()['webhook_sekret'] ?? ''))],
+        CURLOPT_POSTFIELDS => $json,
+    ]);
+    if (curl_exec($c) === false || curl_getinfo($c, CURLINFO_RESPONSE_CODE) >= 400) {
+        error_log("formatka: webhook nie przyjął zgłoszenia $nr");
+    }
+}
 koniec(200, ['ok' => true, 'nr' => $nr]);

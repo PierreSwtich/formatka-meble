@@ -2,7 +2,7 @@
 export const ENDPOINT = "/api/zapytanie.php";
 export const MAX_FILES = 8;
 export const MAX_BYTES = 10 * 1024 * 1024;
-export const FILE_TYPES = ["jpg", "jpeg", "png", "webp", "heic", "pdf", "dwg", "dxf", "skp", "formatka", "json", "zip"];
+export const FILE_TYPES = ["jpg", "jpeg", "png", "webp", "heic", "pdf", "dwg", "dxf", "skp", "obj", "glb", "ifc", "step", "formatka", "json", "zip"];
 
 export interface Fields { sprawa: string; kategoria: string; imie: string; telefon: string; email: string; miejscowosc: string; tresc: string }
 export type Errors = Partial<Record<keyof Fields | "pliki", string>>;

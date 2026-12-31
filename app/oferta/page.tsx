@@ -1,25 +1,28 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ContactBand } from "@/components/ContactBand";
+import { Crumbs } from "@/components/Ld";
+import { PODPIS, Wiz } from "@/components/Wiz";
 import { USLUGI } from "@/content/oferta";
 
-export const metadata: Metadata = { title: "Oferta: kuchnie, szafy, łazienki na wymiar", description: "Kuchnie, szafy i garderoby, zabudowy łazienkowe, meble dla dzieci i do biura. Projekt, pomiar i montaż w Sierpcu, Płocku i okolicach.", alternates: { canonical: "/oferta/" } };
+export const metadata: Metadata = { title: { absolute: "Meble na zamówienie: Sierpc i Płock | Formatka Meble" }, description: "Kuchnie, szafy, garderoby, łazienki, pokój dziecka, biuro i ściana RTV. Zobacz, co robimy na zamówienie w Sierpcu, Płocku i okolicach.", alternates: { canonical: "/oferta/" } };
 
 export default function Oferta() {
   return (
     <>
       <div className="container page">
-        <div className="page__head"><h1>Meble do każdego pokoju</h1><p className="lead">Wybierz, od czego zaczynasz. Każdą zabudowę możesz najpierw ułożyć sam w przeglądarce.</p></div>
+        <Crumbs items={[["/oferta/", "Oferta"]]} />
+        <div className="page__head"><h1>Meble na zamówienie do każdego pomieszczenia</h1><p className="lead">Wybierz, od czego zaczynasz. Cenę i układ sprawdzisz sam, zanim do nas zadzwonisz.</p></div>
         <div className="offers">
           {USLUGI.map((u, i) => (
             <article className="offer" id={u.anchor} key={u.slug}>
-              <span className="photo"><img src={`/img/${u.foto}.webp`} width={660} height={440} alt={u.alt} loading={i ? "lazy" : "eager"} /></span>
+              <Wiz n={u.foto} alt={u.alt} eager={i === 0} />
               <div><h2><Link href={`/oferta/${u.slug}/`}>{u.nazwa}</Link></h2><p>{u.opis}</p>
-                <div className="actions"><Link className="btn btn--quiet" href={`/projektuj/?typ=${u.typ}`}>Zaprojektuj</Link><Link className="link" href={`/oferta/${u.slug}/`}>Co ustalamy przed wyceną</Link></div></div>
+                <div className="actions">{u.cennik ? <Link className="btn btn--quiet" href={`/wycena/?co=${u.cennik}`}>Policz cenę</Link> : <Link className="btn btn--quiet" href={`/projektuj/?typ=${u.typ}`}>Zaprojektuj</Link>}<Link className="link" href={`/oferta/${u.slug}/`}>Co ustalamy</Link></div></div>
             </article>
           ))}
         </div>
-        <p className="note">Zdjęcia poglądowe.</p>
+        <p className="note">{PODPIS}</p>
       </div>
       <ContactBand />
     </>

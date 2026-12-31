@@ -6,7 +6,7 @@ export type RoomType = "kuchnia" | "szafa" | "garderoba" | "lazienka" | "salon" 
 export type Row = "floor" | "wall";
 export type Equipment = "none" | "sink" | "oven";
 export type HandleType = "brak" | "listwa" | "galka";
-export type DecorId = "bialy" | "kaszmir" | "szalwia" | "morski" | "granat" | "terakota" | "grafit" | "dab" | "orzech" | "kamien";
+export type DecorId = "bialy" | "kaszmir" | "szalwia" | "morski" | "granat" | "terakota" | "burgund" | "grafit" | "dab" | "orzech" | "kamien";
 
 export interface Module {
   id: string;
@@ -55,13 +55,14 @@ export const DECORS: Record<DecorId, { name: string; hex: string; wood?: boolean
   morski: { name: "Morski", hex: "#5d8d8a" },
   granat: { name: "Granat", hex: "#22418c" },
   terakota: { name: "Terakota", hex: "#b8644a" },
+  burgund: { name: "Burgund", hex: "#6b2029" },
   grafit: { name: "Grafit", hex: "#3b3e42" },
   dab: { name: "Dąb", hex: "#c4a27c", wood: true },
   orzech: { name: "Orzech", hex: "#7a5238", wood: true },
   kamien: { name: "Jasny kamień", hex: "#d9d7d1" },
 };
 
-export const FRONT_DECORS: DecorId[] = ["bialy", "kaszmir", "szalwia", "morski", "granat", "terakota", "grafit", "dab", "orzech"];
+export const FRONT_DECORS: DecorId[] = ["bialy", "kaszmir", "szalwia", "morski", "granat", "terakota", "burgund", "grafit", "dab", "orzech"];
 export const BODY_DECORS: DecorId[] = ["dab", "orzech", "bialy", "kaszmir", "grafit"];
 export const TOP_DECORS: DecorId[] = ["dab", "orzech", "kamien", "bialy", "grafit"];
 
@@ -180,7 +181,7 @@ export function fitToWall(design: Design, keep?: string): Design {
   for (const row of ["floor", "wall"] as const) {
     const target = rowSpace(next, row);
     const all = next.modules.filter((m) => m.row === row);
-    const fixed = (m: Module) => m.kind === "gap" || m.id === keep;
+    const fixed = (m: Module) => m.kind === "gap" || m.equipment === "oven" || m.id === keep; // piekarnik ma stałe 60 cm
     const flex = all.filter((m) => !fixed(m));
     if (!flex.length) continue;
     const gaps = all.filter(fixed).reduce((s, m) => s + m.w, 0);

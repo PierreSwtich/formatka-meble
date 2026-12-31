@@ -18,3 +18,4 @@ for (const f of existsSync(root) ? readdirSync(root, { recursive: true, withFile
 }
 console.log(`po-buildzie: ${n} plików wstępnego wczytywania`);
 if (/zatwierdzone:\s*false/.test(readFileSync("content/zasady.ts", "utf8"))) console.warn("UWAGA: zasady współpracy (content/zasady.ts) to propozycja. Zatwierdź je przed publikacją.");
+if (/zatwierdzone:\s*false/.test(readFileSync("content/cennik.ts", "utf8"))) console.warn("UWAGA: ceny (content/cennik.ts) to średnie rynkowe, nie stawki firmy. Zatwierdź je albo ustaw pokazuj: false.");
